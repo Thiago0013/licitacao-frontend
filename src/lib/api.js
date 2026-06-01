@@ -53,21 +53,50 @@ export async function deleteLei(id) {
 
 // ─── Defesa ──────────────────────────────────────────────────────────────────
 
-export async function gerarDefesa(file) {
+/**
+ * Upload inicial do PDF — retorna JSON com id, resultadoDefesa, leisUtilizadas, diariosUtilizados
+ */
+export async function criarDefesa(file) {
   const formData = new FormData();
   formData.append('declaracaoCliente', file);
-  const res = await request('/defesa', { method: 'POST', body: formData });
-  return res.blob();
+  return json('/defesa', { method: 'POST', body: formData });
+}
+
+/**
+ * Envia uma instrução de refinamento para o chat de uma análise existente
+ */
+export async function enviarMensagemChat(analiseId, instrucao) {
+  return json(`/defesa/${analiseId}/chat`, {
+    method: 'POST',
+    body: JSON.stringify({ instrucao }),
+  });
+}
+
+/**
+ * Baixa o PDF final da defesa atual
+ */
+export async function baixarPdfDefesa(analiseId, nomeArquivo) {
+  const res = await request(`/defesa/${analiseId}/pdf`);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `defesa_${nomeArquivo || analiseId}.pdf`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Busca o estado atual de uma análise (usado no histórico)
+ */
+export async function getAnalise(id) {
+  return json(`/defesa/${id}`);
 }
 
 // ─── Histórico ───────────────────────────────────────────────────────────────
 
 export async function getHistorico() {
   return json('/historico');
-}
-
-export async function getAnalise(id) {
-  return json(`/historico/${id}`);
 }
 
 // ─── TCE ─────────────────────────────────────────────────────────────────────
